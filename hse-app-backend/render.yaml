@@ -1,0 +1,45 @@
+# Render Blueprint for the HSE backend API (free tier).
+# DB lives on Supabase (free). Migrations + seed run at build time, when env
+# vars (incl. DATABASE_URL) are already available.
+#
+# Setup: Render dashboard -> New -> Blueprint -> connect this repo. Then set the
+# two "sync: false" secrets (DATABASE_URL from Supabase, and any SETS values).
+# Do NOT set PORT — Render injects it and the server reads process.env.PORT.
+services:
+  - type: web
+    name: eigroup-hse-api
+    runtime: node
+    plan: free
+    # DB is on Supabase ap-northeast-1 (Tokyo); Singapore is the closest free
+    # Render region, minimizing per-query latency. (For production serving AZ/TR
+    # users, relocate the Supabase project to an EU region and switch back.)
+    region: singapore
+    buildCommand: npm ci && node scripts/migrate.js && (node scripts/seed.js || true)
+    startCommand: node server.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Supabase requires TLS; its pooler cert isn't in the default CA bundle.
+      - key: DB_SSL
+        value: "true"
+      - key: DB_SSL_REJECT_UNAUTHORIZED
+        value: "false"
+      # Supabase Session-pooler connection string (port 5432). Set in dashboard.
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRY
+        value: 7d
+      # SETS integration — flip to true + fill in once SETS gives us a URL/key.
+      - key: SETS_ENABLED
+        value: "false"
+      - key: SETS_BASE_URL
+        sync: false
+      - key: SETS_AUTH_MODE
+        value: api_key
+      - key: SETS_API_KEY
+        sync: false
+      - key: SETS_DEFAULT_SITE_ID
+        value: site_default

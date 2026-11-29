@@ -1,0 +1,38 @@
+# Fly.io config for the HSE backend API.
+# Smallest VM + scale-to-zero = cheapest. DB connection (DATABASE_URL) and all
+# secrets are set via `fly secrets set`, never committed.
+app = "eigroup-hse-api"
+primary_region = "fra"
+
+[build]
+
+[env]
+  NODE_ENV = "production"
+  PORT = "3001"
+  # Fly internal Postgres has no TLS.
+  DB_SSL = "false"
+
+# Run DB migrations on every deploy, before the new version goes live.
+[deploy]
+  release_command = "node scripts/migrate.js"
+
+[http_service]
+  internal_port = 3001
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+  processes = ["app"]
+
+  [[http_service.checks]]
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "10s"
+    method = "GET"
+    path = "/health"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"
+  cpu_kind = "shared"
+  cpus = 1

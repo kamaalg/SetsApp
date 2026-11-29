@@ -1,0 +1,9 @@
+node_modules
+npm-debug.log
+.env
+.env.*
+.git
+.gitignore
+*.md
+sets-stub
+scripts/e2e_sets_test.js
